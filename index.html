@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff5f6">
+  <meta name="description" content="Aplikasi sederhana untuk mencatat kebiasaan sehat harian.">
+  <title>Sehatku — Kesehatan Harian</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1b3028;
+      --muted: #73827a;
+      --green: #d83f68;
+      --green-dark: #b92b52;
+      --mint: #fff0f3;
+      --line: #f0e5e8;
+      --surface: #fff;
+      --bg: #fff7f8;
+      --orange: #ee8b72;
+      --shadow: 0 12px 32px rgb(115 43 63 / 6%);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 86% 4%, rgb(255 222 230 / 55%), transparent 29rem),
+        var(--bg);
+      color: var(--ink);
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      padding: 28px 18px;
+      border-right: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 12px; }
+    .brand-mark {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #ed6685, #cf315d);
+      color: white;
+      font-size: 22px;
+    }
+    .brand-name { font-size: 19px; font-weight: 750; letter-spacing: -.5px; }
+    .brand-name span { color: var(--green); }
+    .nav-label { margin: 38px 12px 12px; color: #a0aaa4; font-size: 10px; font-weight: 750; letter-spacing: 1.3px; }
+    .nav { display: grid; gap: 5px; }
+    .nav a {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 12px;
+      border-radius: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .nav a:hover, .nav a.active { background: var(--mint); color: var(--green-dark); }
+    .nav-icon { width: 20px; text-align: center; font-size: 17px; }
+    .sidebar-note {
+      margin-top: auto;
+      padding: 17px;
+      border-radius: 14px;
+      background: #fff4f6;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.6;
+    }
+    .sidebar-note strong { display: block; margin-bottom: 5px; color: var(--ink); font-size: 12px; }
+
+    main { min-width: 0; padding: 30px clamp(20px, 4vw, 56px) 48px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 30px; }
+    .eyebrow { margin: 0 0 6px; color: var(--muted); font-size: 12px; }
+    h1 { margin: 0; font-size: clamp(24px, 3vw, 31px); letter-spacing: -1px; }
+    .date-pill { padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--muted); font-size: 12px; }
+    .welcome {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      overflow: hidden;
+      margin-bottom: 22px;
+      padding: 25px 30px;
+      border-radius: 18px;
+      background: linear-gradient(110deg, #ffe8ed 0%, #fff2f3 67%, #ffdce4 100%);
+    }
+    .welcome h2 { margin: 0 0 8px; font-size: 19px; letter-spacing: -.4px; }
+    .welcome p { max-width: 530px; margin: 0; color: #61766a; font-size: 13px; line-height: 1.65; }
+    .welcome-art { flex: 0 0 auto; font-size: 48px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 27px 0 14px; }
+    .section-heading h2 { margin: 0; font-size: 16px; letter-spacing: -.25px; }
+    .section-heading span { color: var(--muted); font-size: 11px; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+    .card { min-width: 0; padding: 19px; border: 1px solid var(--line); border-radius: 15px; background: rgb(255 255 255 / 92%); box-shadow: var(--shadow); transition: transform .18s ease, box-shadow .18s ease; }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 15px 34px rgb(115 43 63 / 9%); }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .card-title { color: var(--muted); font-size: 12px; font-weight: 600; }
+    .card-icon { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 11px; background: var(--mint); font-size: 17px; }
+    .metric { margin: 17px 0 5px; font-size: 27px; font-weight: 750; letter-spacing: -.9px; }
+    .metric small { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; }
+    .card-hint { color: var(--muted); font-size: 11px; }
+    .progress { height: 7px; overflow: hidden; margin-top: 16px; border-radius: 10px; background: #f5eaed; }
+    .progress > span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f18ca1, #d83f68); transition: width .25s ease; }
+    .water-actions { display: flex; gap: 8px; margin-top: 15px; }
+    .small-button, .button {
+      border: 0;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #e45175, #ca315b);
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      transition: background .15s ease, transform .15s ease;
+    }
+    .small-button { flex: 1; padding: 9px 5px; }
+    .button { padding: 11px 15px; font-size: 12px; }
+    .small-button:hover, .button:hover { transform: translateY(-1px); background: linear-gradient(135deg, #cf3e62, #a92147); }
+    .secondary { border: 1px solid var(--line); background: white; color: var(--muted); }
+    .secondary:hover { background: #f7faf8; color: var(--ink); }
+
+    .lower-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(290px, .85fr); gap: 15px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 17px; }
+    .field { display: grid; gap: 6px; }
+    .field label { color: var(--muted); font-size: 11px; font-weight: 600; }
+    .field input, .field select {
+      width: 100%;
+      min-width: 0;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      outline: none;
+      background: white;
+      color: var(--ink);
+      font-size: 12px;
+    }
+    .field input:focus, .field select:focus { border-color: #e58ba0; box-shadow: 0 0 0 3px rgb(216 63 104 / 10%); }
+    .bmi-result { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 49px; margin-top: 13px; padding: 11px 12px; border-radius: 9px; background: #fff5f7; color: var(--muted); font-size: 11px; }
+    .bmi-result strong { color: var(--ink); font-size: 14px; }
+    .form-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 13px; }
+    .notice { margin: 11px 0 0; color: #8a9690; font-size: 10px; line-height: 1.5; }
+    .activity-list { display: grid; gap: 0; margin-top: 7px; }
+    .activity-item { display: flex; align-items: center; gap: 11px; padding: 12px 0; border-bottom: 1px solid #f0f2f0; }
+    .activity-item:last-child { border-bottom: 0; }
+    .activity-icon { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 10px; background: #fff0f3; }
+    .activity-copy { min-width: 0; flex: 1; }
+    .activity-copy strong { display: block; overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .activity-copy span { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .activity-empty { padding: 25px 8px; color: var(--muted); font-size: 12px; text-align: center; }
+    .delete-activity { border: 0; background: transparent; color: #9aa49e; font-size: 15px; }
+    .toast { position: fixed; right: 22px; bottom: 22px; z-index: 3; padding: 12px 16px; border-radius: 10px; background: var(--ink); color: white; box-shadow: var(--shadow); font-size: 12px; }
+    .toast[hidden] { display: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+
+    @media (max-width: 950px) {
+      .app { grid-template-columns: 205px minmax(0, 1fr); }
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid .card:last-child { grid-column: 1 / -1; }
+    }
+    @media (max-width: 700px) {
+      .app { display: block; }
+      .sidebar { position: sticky; top: 0; z-index: 2; flex-direction: row; align-items: center; justify-content: space-between; padding: 11px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .brand { padding: 0; }
+      .brand-mark { width: 35px; height: 35px; }
+      .brand-name { font-size: 17px; }
+      .nav-label, .sidebar-note { display: none; }
+      .nav { display: flex; gap: 3px; }
+      .nav a { justify-content: center; padding: 9px; }
+      .nav a span:last-child { display: none; }
+      main { padding: 23px 16px 36px; }
+      .topbar { margin-bottom: 21px; }
+      .welcome { padding: 21px; }
+      .welcome-art { font-size: 38px; }
+      .lower-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 430px) {
+      .date-pill { max-width: 128px; padding: 8px; font-size: 10px; text-align: center; }
+      .grid { grid-template-columns: 1fr; }
+      .grid .card:last-child { grid-column: auto; }
+      .welcome-art { display: none; }
+      .form-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="#beranda" aria-label="Sehatku, beranda">
+        <span class="brand-mark" aria-hidden="true">✚</span>
+        <span class="brand-name">sehat<span>ku</span></span>
+      </a>
+      <div class="nav-label">MENU UTAMA</div>
+      <nav class="nav" aria-label="Navigasi utama">
+        <a class="active" href="#beranda"><span class="nav-icon" aria-hidden="true">⌂</span><span>Beranda</span></a>
+        <a href="#pelacak"><span class="nav-icon" aria-hidden="true">◉</span><span>Pelacak harian</span></a>
+        <a href="#bmi"><span class="nav-icon" aria-hidden="true">♡</span><span>Kalkulator BMI</span></a>
+        <a href="#aktivitas"><span class="nav-icon" aria-hidden="true">☷</span><span>Aktivitas</span></a>
+      </nav>
+      <div class="sidebar-note">
+        <strong>Pengingat sehat</strong>
+        Perubahan kecil yang dilakukan rutin dapat membantu membangun kebiasaan yang lebih sehat.
+      </div>
+    </aside>
+
+    <main id="beranda">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Ruang sehatmu</p>
+          <h1>Ringkasan kesehatan</h1>
+        </div>
+        <div class="date-pill" id="today-date" aria-live="polite"></div>
+      </header>
+
+      <section class="welcome" aria-label="Sapaan">
+        <div>
+          <h2>Hai, jaga kesehatanmu hari ini 🌿</h2>
+          <p>Catat kebiasaan sehatmu dan pantau progres harian dengan cara yang sederhana. Mulai dari langkah kecil, ya.</p>
+        </div>
+        <div class="welcome-art" aria-hidden="true">🌱</div>
+      </section>
+
+      <div class="section-heading" id="pelacak">
+        <h2>Aktivitas hari ini</h2>
+        <span>Data tersimpan di perangkat ini</span>
+      </div>
+      <section class="grid" aria-label="Pelacak aktivitas">
+        <article class="card">
+          <div class="card-top"><span class="card-title">Minum air</span><span class="card-icon" aria-hidden="true">💧</span></div>
+          <p class="metric"><span id="water-count">0</span> <small>/ 8 gelas</small></p>
+          <div class="card-hint">Target harian yang bisa kamu sesuaikan</div>
+          <div class="progress" role="progressbar" aria-label="Progres minum air" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><span id="water-progress"></span></div>
+          <div class="water-actions">
+            <button class="small-button" type="button" data-water="1">+ 1 gelas</button>
+            <button class="small-button secondary" type="button" id="water-undo">Urungkan</button>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card-top"><span class="card-title">Langkah kaki</span><span class="card-icon" aria-hidden="true">👟</span></div>
+          <p class="metric"><span id="steps-count">0</span> <small>langkah</small></p>
+          <div class="card-hint">Target harian: 8.000 langkah</div>
+          <div class="progress" role="progressbar" aria-label="Progres langkah kaki" aria-valuemin="0" aria-valuemax="8000" aria-valuenow="0"><span id="steps-progress"></span></div>
+          <form id="steps-form" class="water-actions">
+            <label class="field" style="flex:1">
+              <span class="sr-only">Tambahkan jumlah langkah</span>
+              <input id="steps-input" type="number" min="1" max="100000" step="1" placeholder="Tambah langkah" aria-label="Jumlah langkah yang ditambahkan" required>
+            </label>
+            <button class="small-button" type="submit">Tambah</button>
+          </form>
+        </article>
+        <article class="card">
+          <div class="card-top"><span class="card-title">Tidur</span><span class="card-icon" aria-hidden="true">🌙</span></div>
+          <p class="metric"><span id="sleep-count">0</span> <small>jam</small></p>
+          <div class="card-hint">Catat durasi tidur semalam</div>
+          <form id="sleep-form" class="water-actions">
+            <label class="field" style="flex:1">
+              <span class="sr-only">Durasi tidur dalam jam</span>
+              <input id="sleep-input" type="number" min="0" max="24" step="0.5" placeholder="Contoh: 7.5" aria-label="Durasi tidur dalam jam" required>
+            </label>
+            <button class="small-button" type="submit">Simpan</button>
+          </form>
+        </article>
+      </section>
+
+      <div class="section-heading" id="bmi">
+        <h2>Kalkulator BMI</h2>
+        <span>Indeks massa tubuh</span>
+      </div>
+      <section class="lower-grid">
+        <article class="card">
+          <div class="card-top"><span class="card-title">Hitung berdasarkan tinggi dan berat badan</span><span class="card-icon" aria-hidden="true">⚖️</span></div>
+          <form id="bmi-form">
+            <div class="form-grid">
+              <div class="field">
+                <label for="height-input">Tinggi badan (cm)</label>
+                <input id="height-input" type="number" min="50" max="250" step="0.1" placeholder="Contoh: 165" required>
+              </div>
+              <div class="field">
+                <label for="weight-input">Berat badan (kg)</label>
+                <input id="weight-input" type="number" min="10" max="500" step="0.1" placeholder="Contoh: 60" required>
+              </div>
+            </div>
+            <div class="form-foot">
+              <span class="card-hint">Masukkan ukuran tubuhmu</span>
+              <button class="button" type="submit">Hitung BMI</button>
+            </div>
+          </form>
+          <div class="bmi-result" id="bmi-result" aria-live="polite">
+            <span>Hasil BMI akan tampil di sini</span>
+            <strong>—</strong>
+          </div>
+          <p class="notice">BMI hanyalah indikator umum dan bukan diagnosis medis. Interpretasinya dapat berbeda menurut usia, kondisi, dan faktor lainnya.</p>
+        </article>
+        <article class="card" id="aktivitas">
+          <div class="card-top">
+            <span class="card-title">Catatan harian</span>
+            <span class="card-icon" aria-hidden="true">📝</span>
+          </div>
+          <form id="activity-form">
+            <div class="form-grid">
+              <div class="field">
+                <label for="activity-name">Aktivitas</label>
+                <input id="activity-name" type="text" maxlength="60" placeholder="Contoh: Jalan pagi" required>
+              </div>
+              <div class="field">
+                <label for="activity-type">Kategori</label>
+                <select id="activity-type">
+                  <option value="Olahraga">Olahraga</option>
+                  <option value="Nutrisi">Nutrisi</option>
+                  <option value="Istirahat">Istirahat</option>
+                  <option value="Lainnya">Lainnya</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-foot">
+              <span class="card-hint">Simpan kebiasaan sehatmu</span>
+              <button class="button" type="submit">Tambah catatan</button>
+            </div>
+          </form>
+          <div class="activity-list" id="activity-list" aria-live="polite"></div>
+        </article>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const STORAGE_KEY = "sehatku-state-v1";
+      const today = new Date();
+      const dayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+      const dateFormatter = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+      document.getElementById("today-date").textContent = dateFormatter.format(today);
+
+      function emptyState() {
+        return { date: dayKey, water: 0, steps: 0, sleep: 0, activities: [] };
+      }
+
+      function loadState() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+          if (!saved || saved.date !== dayKey) return emptyState();
+          return {
+            ...emptyState(),
+            water: Number.isFinite(saved.water) ? Math.max(0, saved.water) : 0,
+            steps: Number.isFinite(saved.steps) ? Math.max(0, saved.steps) : 0,
+            sleep: Number.isFinite(saved.sleep) ? Math.min(24, Math.max(0, saved.sleep)) : 0,
+            activities: Array.isArray(saved.activities)
+              ? saved.activities.filter(item => item && typeof item.name === "string" && typeof item.type === "string" && Number.isFinite(item.time)).slice(0, 20)
+              : []
+          };
+        } catch (error) {
+          console.error("Data Sehatku tidak dapat dibaca dari penyimpanan lokal.", error);
+          return emptyState();
+        }
+      }
+
+      let state = loadState();
+      let toastTimer;
+      const toast = document.getElementById("toast");
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (error) {
+          console.error("Data Sehatku tidak dapat disimpan.", error);
+          showToast("Penyimpanan tidak tersedia. Perubahan ini mungkin tidak tersimpan.");
+        }
+      }
+
+      function showToast(message) {
+        toast.textContent = message;
+        toast.hidden = false;
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => { toast.hidden = true; }, 2600);
+      }
+
+      function render() {
+        document.getElementById("water-count").textContent = state.water;
+        const waterProgress = Math.min(100, state.water / 8 * 100);
+        document.getElementById("water-progress").style.width = `${waterProgress}%`;
+        document.querySelector('[aria-label="Progres minum air"]').setAttribute("aria-valuenow", String(Math.min(8, state.water)));
+
+        document.getElementById("steps-count").textContent = state.steps.toLocaleString("id-ID");
+        const stepsProgress = Math.min(100, state.steps / 8000 * 100);
+        document.getElementById("steps-progress").style.width = `${stepsProgress}%`;
+        document.querySelector('[aria-label="Progres langkah kaki"]').setAttribute("aria-valuenow", String(Math.min(8000, state.steps)));
+
+        document.getElementById("sleep-count").textContent = state.sleep.toLocaleString("id-ID");
+        renderActivities();
+      }
+
+      function renderActivities() {
+        const list = document.getElementById("activity-list");
+        list.replaceChildren();
+        if (state.activities.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "activity-empty";
+          empty.textContent = "Belum ada catatan hari ini. Tambahkan aktivitasmu di atas.";
+          list.append(empty);
+          return;
+        }
+        state.activities.forEach((activity, index) => {
+          const item = document.createElement("div");
+          item.className = "activity-item";
+          const icon = document.createElement("span");
+          icon.className = "activity-icon";
+          icon.setAttribute("aria-hidden", "true");
+          icon.textContent = activity.type === "Olahraga" ? "🏃" : activity.type === "Nutrisi" ? "🥗" : activity.type === "Istirahat" ? "🌙" : "✨";
+          const copy = document.createElement("div");
+          copy.className = "activity-copy";
+          const name = document.createElement("strong");
+          name.textContent = activity.name;
+          const detail = document.createElement("span");
+          detail.textContent = `${activity.type} · ${new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit" }).format(activity.time)}`;
+          copy.append(name, detail);
+          const remove = document.createElement("button");
+          remove.className = "delete-activity";
+          remove.type = "button";
+          remove.textContent = "×";
+          remove.setAttribute("aria-label", `Hapus catatan ${activity.name}`);
+          remove.addEventListener("click", () => {
+            state.activities.splice(index, 1);
+            saveState();
+            renderActivities();
+          });
+          item.append(icon, copy, remove);
+          list.append(item);
+        });
+      }
+
+      document.querySelector('[data-water="1"]').addEventListener("click", () => {
+        state.water += 1;
+        saveState();
+        render();
+      });
+
+      document.getElementById("water-undo").addEventListener("click", () => {
+        if (state.water === 0) return;
+        state.water -= 1;
+        saveState();
+        render();
+      });
+
+      document.getElementById("steps-form").addEventListener("submit", event => {
+        event.preventDefault();
+        const input = document.getElementById("steps-input");
+        const amount = Number(input.value);
+        if (!Number.isInteger(amount) || amount < 1 || amount > 100000) {
+          input.setCustomValidity("Masukkan jumlah langkah antara 1 dan 100.000.");
+          input.reportValidity();
+          return;
+        }
+        input.setCustomValidity("");
+        state.steps += amount;
+        saveState();
+        render();
+        input.value = "";
+      });
+
+      document.getElementById("steps-input").addEventListener("input", event => event.currentTarget.setCustomValidity(""));
+
+      document.getElementById("sleep-form").addEventListener("submit", event => {
+        event.preventDefault();
+        const input = document.getElementById("sleep-input");
+        const hours = Number(input.value);
+        if (!Number.isFinite(hours) || hours < 0 || hours > 24) {
+          input.setCustomValidity("Masukkan durasi tidur antara 0 dan 24 jam.");
+          input.reportValidity();
+          return;
+        }
+        input.setCustomValidity("");
+        state.sleep = hours;
+        saveState();
+        render();
+        input.value = "";
+        showToast("Durasi tidur berhasil disimpan.");
+      });
+
+      document.getElementById("sleep-input").addEventListener("input", event => event.currentTarget.setCustomValidity(""));
+
+      document.getElementById("bmi-form").addEventListener("submit", event => {
+        event.preventDefault();
+        const heightInput = document.getElementById("height-input");
+        const weightInput = document.getElementById("weight-input");
+        const height = Number(heightInput.value);
+        const weight = Number(weightInput.value);
+        const result = document.getElementById("bmi-result");
+        if (height < 50 || height > 250 || weight < 10 || weight > 500) {
+          result.replaceChildren();
+          const message = document.createElement("span");
+          message.textContent = "Periksa kembali tinggi (50–250 cm) dan berat (10–500 kg).";
+          result.append(message);
+          return;
+        }
+        const bmi = weight / ((height / 100) ** 2);
+        const category = bmi < 18.5 ? "Di bawah rentang umum" : bmi < 25 ? "Rentang umum" : bmi < 30 ? "Di atas rentang umum" : "Rentang tinggi";
+        const description = document.createElement("span");
+        description.textContent = category;
+        const value = document.createElement("strong");
+        value.textContent = bmi.toFixed(1);
+        result.replaceChildren(description, value);
+      });
+
+      document.getElementById("activity-form").addEventListener("submit", event => {
+        event.preventDefault();
+        const nameInput = document.getElementById("activity-name");
+        const name = nameInput.value.trim();
+        if (!name) {
+          nameInput.setCustomValidity("Isi nama aktivitas terlebih dahulu.");
+          nameInput.reportValidity();
+          return;
+        }
+        nameInput.setCustomValidity("");
+        const type = document.getElementById("activity-type").value;
+        state.activities.unshift({ name, type, time: Date.now() });
+        state.activities = state.activities.slice(0, 20);
+        saveState();
+        renderActivities();
+        nameInput.value = "";
+        showToast("Catatan berhasil ditambahkan.");
+      });
+
+      document.getElementById("activity-name").addEventListener("input", event => event.currentTarget.setCustomValidity(""));
+      render();
+    })();
+  </script>
+</body>
+</html>
